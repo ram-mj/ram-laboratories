@@ -1,0 +1,68 @@
+---
+import type { Certification } from "../../content/profile";
+
+interface Props {
+  cert: Certification;
+}
+
+const { cert } = Astro.props;
+const width = cert.imageWidth ?? 792;
+const height = cert.imageHeight ?? 612;
+const linkLabel = cert.linkLabel ?? "View document";
+---
+
+<article class="card group flex flex-col gap-6 p-6 transition-colors hover:border-foreground sm:flex-row sm:items-start">
+  <a
+    href={cert.file}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="block w-full shrink-0 overflow-hidden rounded border border-border bg-muted/40 transition-colors group-hover:border-foreground/30 sm:w-44"
+    aria-label={`Open ${cert.title} (opens in new tab)`}
+  >
+    <span class="block aspect-[4/3]">
+      <img
+        src={cert.image}
+        alt={`${cert.title} certificate`}
+        width={width}
+        height={height}
+        class="h-full w-full object-contain p-4"
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
+  </a>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span class="eyebrow">Credential</span>
+    <h2 class="mt-2 font-heading text-lg font-bold leading-snug tracking-tight">
+      {cert.title}
+    </h2>
+    <p class="mt-1 text-xs text-muted-foreground">{cert.issuer}</p>
+    <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+      {cert.description}
+    </p>
+
+    <a
+      href={cert.file}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="mt-5 inline-flex items-center gap-1.5 self-start font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-foreground transition-all hover:gap-2.5"
+    >
+      {linkLabel}
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 17 17 7" />
+        <path d="M7 7h10v10" />
+      </svg>
+    </a>
+  </div>
+</article>

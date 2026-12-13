@@ -1,0 +1,278 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/site/Header.astro";
+import Footer from "../components/site/Footer.astro";
+import PostCard from "../components/site/PostCard.astro";
+import { profile } from "../content/profile";
+import { getAllPosts } from "../lib/posts";
+import { PAGE_SIZE } from "../lib/pagination";
+
+const posts = await getAllPosts();
+const postMetas = posts.map(({ entry, ...meta }) => meta);
+const articles = `${postMetas.length} ${postMetas.length === 1 ? "article" : "articles"}`;
+---
+
+<Layout
+  title={`Search - ${profile.name}`}
+  description={`Search ${articles} on infrastructure, systems, networking, storage and cloud from ${profile.name}.`}
+  noindex
+>
+  <Header active="search" />
+
+  <main id="main" class="flex flex-1 flex-col">
+    <div class="container-page py-16 sm:py-20">
+      <!-- Header -->
+      <header class="max-w-3xl">
+        <h1 class="font-heading text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl">
+          Search.
+          <br />
+          <span class="text-muted-foreground">Find a post.</span>
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg font-light leading-relaxed text-muted-foreground">
+          Search by title, category or tag across {articles}.
+        </p>
+      </header>
+
+      <!-- Search field -->
+      <form role="search" data-search-form class="mt-10 max-w-2xl">
+        <label for="search" class="sr-only">Search posts</label>
+        <div class="relative">
+          <span
+            class="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </span>
+          <input
+            id="search"
+            data-search-input
+            name="q"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Title, category or tag..."
+            class="w-full border-b border-border bg-transparent py-3 pl-8 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-foreground"
+          />
+        </div>
+      </form>
+
+      <!-- Results -->
+      <div class="mt-10">
+        {postMetas.length === 0 ? (
+          <div class="rounded border border-dashed border-border p-12 text-center">
+            <p class="text-sm text-muted-foreground">
+              Nothing published yet - check back soon.
+            </p>
+          </div>
+        ) : (
+          <>
+            <p
+              class="font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground"
+              data-search-count
+              aria-live="polite"
+            >
+              {articles}
+            </p>
+
+            <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {postMetas.map((post, index) => (
+                <div
+                  data-search-item
+                  class={index >= PAGE_SIZE ? "hidden" : undefined}
+                  data-search-text={`${post.title} ${post.preview} ${post.category} ${post.tags.join(" ")}`.toLowerCase()}
+                >
+                  <PostCard post={post} />
+                </div>
+              ))}
+            </div>
+
+            <noscript>
+              <style is:inline>
+                [data-search-item].hidden {
+                  display: block !important;
+                }
+              </style>
+              <p class="mt-4 text-xs text-muted-foreground">
+                JavaScript is disabled, so all articles are shown.
+              </p>
+            </noscript>
+
+            <div
+              class="mt-6 hidden rounded border border-dashed border-border p-12 text-center"
+              data-search-empty
+            >
+              <p class="text-sm text-muted-foreground">
+                No posts match your search.
+              </p>
+            </div>
+
+            <nav
+              class="mt-12 flex w-full items-center justify-between gap-2"
+              data-search-pagination
+              aria-label="Pagination"
+            >
+            </nav>
+          </>
+        )}
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
+
+<script>
+  import { PAGE_SIZE } from "../lib/pagination";
+
+  const form = document.querySelector<HTMLFormElement>("[data-search-form]");
+  const input = document.querySelector<HTMLInputElement>("[data-search-input]");
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-search-item]"),
+  );
+  const count = document.querySelector<HTMLElement>("[data-search-count]");
+  const empty = document.querySelector<HTMLElement>("[data-search-empty]");
+  const pagination = document.querySelector<HTMLElement>(
+    "[data-search-pagination]",
+  );
+
+  const total = items.length;
+  const noun = (n: number) => (n === 1 ? "article" : "articles");
+
+  const controlClass =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded border border-border bg-card px-2 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground sm:px-3 sm:text-sm";
+  const activeClass =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded border border-foreground bg-foreground px-2 text-xs font-medium text-background sm:px-3 sm:text-sm";
+
+  let currentPage = 1;
+
+  const pageItems = (current: number, last: number): (number | "ellipsis")[] => {
+    if (last <= 7) {
+      return Array.from({ length: last }, (_, index) => index + 1);
+    }
+
+    const sorted = [...new Set([1, last, current - 1, current, current + 1])]
+      .filter((page) => page >= 1 && page <= last)
+      .sort((a, b) => a - b);
+
+    const result: (number | "ellipsis")[] = [];
+    let previous = 0;
+
+    for (const page of sorted) {
+      if (previous && page - previous > 1) result.push("ellipsis");
+      result.push(page);
+      previous = page;
+    }
+
+    return result;
+  };
+
+  const renderPagination = (lastPage: number) => {
+    if (!pagination) return;
+
+    if (lastPage <= 1) {
+      pagination.innerHTML = "";
+      pagination.classList.add("hidden");
+      return;
+    }
+
+    pagination.classList.remove("hidden");
+
+    const prev =
+      currentPage > 1
+        ? `<button type="button" data-page="${currentPage - 1}" class="${controlClass}">← Previous</button>`
+        : `<button type="button" disabled tabindex="-1" aria-hidden="true" class="${controlClass} invisible">← Previous</button>`;
+
+    const numbers: string[] = [];
+
+    for (const item of pageItems(currentPage, lastPage)) {
+      if (item === "ellipsis") {
+        numbers.push(
+          `<span class="inline-flex h-9 min-w-9 items-center justify-center px-1 text-sm text-muted-foreground">…</span>`,
+        );
+      } else if (item === currentPage) {
+        numbers.push(
+          `<span aria-current="page" class="${activeClass}">${item}</span>`,
+        );
+      } else {
+        numbers.push(
+          `<button type="button" data-page="${item}" aria-label="Page ${item}" class="${controlClass}">${item}</button>`,
+        );
+      }
+    }
+
+    const next =
+      currentPage < lastPage
+        ? `<button type="button" data-page="${currentPage + 1}" class="${controlClass}">Next →</button>`
+        : `<button type="button" disabled tabindex="-1" aria-hidden="true" class="${controlClass} invisible">Next →</button>`;
+
+    pagination.innerHTML = `
+      <div class="flex shrink-0">${prev}</div>
+      <div class="flex flex-1 flex-wrap items-center justify-center gap-1">${numbers.join("")}</div>
+      <div class="flex shrink-0">${next}</div>
+    `;
+  };
+
+  const apply = () => {
+    const query = (input?.value ?? "").trim().toLowerCase();
+    const filtered = items.filter(
+      (item) =>
+        query === "" || (item.dataset.searchText ?? "").includes(query),
+    );
+
+    const lastPage = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, lastPage);
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const visible = new Set(filtered.slice(start, start + PAGE_SIZE));
+
+    for (const item of items) {
+      item.classList.toggle("hidden", !visible.has(item));
+    }
+
+    if (count) {
+      count.textContent =
+        query === ""
+          ? `${total} ${noun(total)}`
+          : `${filtered.length} of ${total} ${noun(total)}`;
+    }
+
+    empty?.classList.toggle("hidden", filtered.length !== 0);
+    renderPagination(lastPage);
+  };
+
+  form?.addEventListener("submit", (event) => event.preventDefault());
+  input?.addEventListener("input", () => {
+    currentPage = 1;
+    apply();
+  });
+
+  pagination?.addEventListener("click", (event) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-page]",
+    );
+    if (!target) return;
+
+    const next = Number(target.dataset.page);
+    if (!Number.isFinite(next)) return;
+
+    currentPage = next;
+    apply();
+    pagination.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  const initial = new URLSearchParams(window.location.search).get("q");
+  if (initial && input) input.value = initial;
+  apply();
+</script>

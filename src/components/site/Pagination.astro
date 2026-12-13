@@ -1,0 +1,101 @@
+---
+interface Props {
+  currentPage: number;
+  lastPage: number;
+  /** First-page URL, e.g. `/` or `/category/networking`. */
+  baseUrl: string;
+}
+
+const { currentPage, lastPage, baseUrl } = Astro.props;
+
+const base = baseUrl.replace(/\/+$/, "");
+const href = (page: number) =>
+  page <= 1 ? base || "/" : `${base}/page/${page}`;
+
+const controlClass =
+  "inline-flex h-9 min-w-9 items-center justify-center rounded border border-border bg-card px-2 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground sm:px-3 sm:text-sm";
+
+function pageItems(current: number, last: number): (number | "ellipsis")[] {
+  if (last <= 7) {
+    return Array.from({ length: last }, (_, index) => index + 1);
+  }
+
+  const sorted = [...new Set([1, last, current - 1, current, current + 1])]
+    .filter((page) => page >= 1 && page <= last)
+    .sort((a, b) => a - b);
+
+  const items: (number | "ellipsis")[] = [];
+  let previous = 0;
+
+  for (const page of sorted) {
+    if (previous && page - previous > 1) items.push("ellipsis");
+    items.push(page);
+    previous = page;
+  }
+
+  return items;
+}
+
+const items = pageItems(currentPage, lastPage);
+---
+
+<nav
+  class="mt-12 flex w-full items-center justify-between gap-2"
+  aria-label="Pagination"
+>
+  <div class="flex shrink-0">
+    {currentPage > 1 ? (
+      <a
+        href={href(currentPage - 1)}
+        rel="prev"
+        class={controlClass}
+      >
+        ← Previous
+      </a>
+    ) : (
+      <span aria-hidden="true" class:list={[controlClass, "invisible"]}>
+        ← Previous
+      </span>
+    )}
+  </div>
+
+  <div class="flex flex-1 flex-wrap items-center justify-center gap-1">
+    {items.map((item) =>
+      item === "ellipsis" ? (
+        <span class="inline-flex h-9 min-w-9 items-center justify-center px-1 text-sm text-muted-foreground">
+          …
+        </span>
+      ) : (
+        <a
+          href={href(item)}
+          aria-label={`Page ${item}`}
+          aria-current={item === currentPage ? "page" : undefined}
+          class:list={[
+            "inline-flex h-9 min-w-9 items-center justify-center rounded border px-2 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
+            item === currentPage
+              ? "border-foreground bg-foreground text-background"
+              : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground",
+          ]}
+        >
+          {item}
+        </a>
+      ),
+    )}
+  </div>
+
+  <div class="flex shrink-0">
+    {currentPage < lastPage ? (
+      <a
+        href={href(currentPage + 1)}
+        rel="next"
+        class={controlClass}
+      >
+        Next →
+      </a>
+    ) : (
+      <span aria-hidden="true" class:list={[controlClass, "invisible"]}>
+        Next →
+      </span>
+    )}
+  </div>
+</nav>

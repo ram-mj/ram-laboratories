@@ -1,0 +1,58 @@
+---
+import type { PaginateFunction } from "astro";
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/site/Header.astro";
+import Footer from "../components/site/Footer.astro";
+import BlogPage from "../components/site/BlogPage.astro";
+import { profile } from "../content/profile";
+import { getAllPosts, getPopularTags } from "../lib/posts";
+import { PAGE_SIZE } from "../lib/pagination";
+
+export async function getStaticPaths({
+  paginate,
+}: {
+  paginate: PaginateFunction;
+}) {
+  const posts = await getAllPosts();
+  const postMetas = posts.map(({ entry, ...meta }) => meta);
+
+  return paginate(postMetas, { pageSize: PAGE_SIZE }).map((route) => ({
+    ...route,
+    params: {
+      ...route.params,
+      page: route.params.page ? `page/${route.params.page}` : undefined,
+    },
+  }));
+}
+
+const { page } = Astro.props;
+const posts = await getAllPosts();
+const allPosts = posts.map(({ entry, ...meta }) => meta);
+const tags = getPopularTags(allPosts);
+
+const title =
+  page.currentPage > 1
+    ? `Blog - Page ${page.currentPage} - ${profile.name}`
+    : profile.title;
+---
+
+<Layout
+  title={title}
+  description={`Practical notes on Linux, Windows, networking, storage and cloud administration - ${page.total} articles from ${profile.name}.`}
+  noindex={page.total === 0}
+>
+  <Header active="home" />
+  <main id="main" class="flex flex-1 flex-col">
+    <BlogPage
+      allPosts={allPosts}
+      posts={page.data}
+      tags={tags}
+      pagination={{
+        currentPage: page.currentPage,
+        lastPage: page.lastPage,
+        baseUrl: "/",
+      }}
+    />
+  </main>
+  <Footer />
+</Layout>

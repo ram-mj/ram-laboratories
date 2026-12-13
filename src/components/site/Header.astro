@@ -1,0 +1,226 @@
+---
+import { profile } from "../../content/profile";
+import { NAV_ITEMS, type NavName } from "../../lib/nav";
+
+interface Props {
+  active?: NavName;
+}
+
+const { active = "home" } = Astro.props;
+---
+
+<header
+  data-site-header
+  class="sticky top-0 z-50 w-full border-b border-transparent bg-background transition-colors duration-200"
+>
+  <div class="container-page">
+    <div class="flex h-16 items-center justify-between gap-4">
+      <!-- Brand -->
+      <a
+        href="/"
+        class="flex min-w-0 items-center gap-2.5"
+        aria-label={`${profile.name} - home`}
+      >
+        <svg
+          class="h-3 w-auto shrink-0 text-foreground sm:h-[13px]"
+          viewBox="0 0 141 152"
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M0 0h95v29H28v123H0z" />
+          <rect x="112" y="123" width="29" height="29" />
+        </svg>
+        <span class="whitespace-nowrap font-heading text-[15px] font-extrabold uppercase leading-none tracking-wide text-foreground sm:text-[17px]">
+          {profile.name}
+        </span>
+        <span
+          class="hidden text-muted-foreground/40 sm:inline"
+          aria-hidden="true">|</span
+        >
+        <span class="hidden font-mono text-[10px] uppercase leading-none tracking-[0.14em] text-muted-foreground sm:inline">
+          {profile.role}
+        </span>
+      </a>
+
+      <!-- Desktop nav -->
+      <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
+        <a
+          href="/search"
+          aria-label="Search"
+          title="Search"
+          aria-current={active === "search" ? "page" : undefined}
+          class:list={[
+            "mr-1 inline-flex h-9 w-9 items-center justify-center rounded transition-colors",
+            active === "search"
+              ? "bg-muted text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          ]}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </a>
+        {NAV_ITEMS.map((item) => (
+          <a
+            href={item.href}
+            aria-current={active === item.name ? "page" : undefined}
+            class:list={[
+              "nav-link relative px-3 py-2 text-sm font-medium transition-colors",
+              active === item.name
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <!-- Mobile toggle -->
+      <div class="flex items-center gap-2 md:hidden">
+        <a
+          href="/search"
+          aria-label="Search"
+          aria-current={active === "search" ? "page" : undefined}
+          class:list={[
+            "inline-flex h-9 w-9 items-center justify-center rounded transition-colors",
+            active === "search"
+              ? "bg-muted text-foreground"
+              : "text-foreground hover:bg-muted",
+          ]}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </a>
+        <button
+          type="button"
+          data-menu-toggle
+          class="inline-flex h-9 w-9 items-center justify-center rounded text-foreground transition-colors hover:bg-muted"
+          aria-label="Toggle menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav"
+        >
+          <svg
+            data-icon-menu
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 6h18" />
+            <path d="M3 12h18" />
+            <path d="M3 18h18" />
+          </svg>
+          <svg
+            data-icon-close
+            class="hidden"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6 18 18" />
+            <path d="M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile nav -->
+    <nav
+      id="mobile-nav"
+      data-mobile-nav
+      class="hidden border-t border-border pb-5 pt-3 md:hidden"
+      aria-label="Mobile"
+    >
+      <div class="flex flex-col">
+        {NAV_ITEMS.map((item) => (
+          <a
+            href={item.href}
+            aria-current={active === item.name ? "page" : undefined}
+            class:list={[
+              "border-b border-border py-3 text-sm font-medium transition-colors",
+              active === item.name
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const mobileNav = document.querySelector<HTMLElement>("[data-mobile-nav]");
+  const menuIcon = document.querySelector<SVGElement>("[data-icon-menu]");
+  const closeIcon = document.querySelector<SVGElement>("[data-icon-close]");
+
+  if (header) {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 8;
+      header.classList.toggle("bg-background/75", scrolled);
+      header.classList.toggle("backdrop-blur-xl", scrolled);
+      header.classList.toggle("backdrop-saturate-150", scrolled);
+      header.classList.toggle("border-border", scrolled);
+      header.classList.toggle("bg-background", !scrolled);
+      header.classList.toggle("border-transparent", !scrolled);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  if (toggle && mobileNav) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute("aria-expanded", String(open));
+      mobileNav.classList.toggle("hidden", !open);
+      menuIcon?.classList.toggle("hidden", open);
+      closeIcon?.classList.toggle("hidden", !open);
+    };
+
+    toggle.addEventListener("click", () => {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    mobileNav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false));
+    });
+  }
+</script>

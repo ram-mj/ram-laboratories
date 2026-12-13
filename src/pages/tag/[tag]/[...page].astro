@@ -1,0 +1,73 @@
+---
+import type { PaginateFunction } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import Header from "../../../components/site/Header.astro";
+import Footer from "../../../components/site/Footer.astro";
+import BlogPage from "../../../components/site/BlogPage.astro";
+import { profile } from "../../../content/profile";
+import { getAllPosts, getAllTags } from "../../../lib/posts";
+import { PAGE_SIZE } from "../../../lib/pagination";
+import { tagToSlug } from "../../../lib/slugs";
+
+export async function getStaticPaths({
+  paginate,
+}: {
+  paginate: PaginateFunction;
+}) {
+  const posts = await getAllPosts();
+  const postMetas = posts.map(({ entry, ...meta }) => meta);
+  const tags = getAllTags(postMetas);
+
+  return tags.flatMap((tag) =>
+    paginate(
+      postMetas.filter((post) => post.tags.includes(tag)),
+      {
+        pageSize: PAGE_SIZE,
+        params: { tag: tagToSlug(tag) },
+        props: { tag },
+      },
+    ).map((route) => ({
+      ...route,
+      params: {
+        ...route.params,
+        page: route.params.page ? `page/${route.params.page}` : undefined,
+      },
+    })),
+  );
+}
+
+interface Props {
+  tag: string;
+}
+
+const { tag } = Astro.props;
+const { page } = Astro.props;
+const posts = await getAllPosts();
+const postMetas = posts.map(({ entry, ...meta }) => meta);
+
+const title =
+  page.currentPage > 1
+    ? `#${tag} - Page ${page.currentPage} - Blog - ${profile.name}`
+    : `#${tag} - Blog - ${profile.name}`;
+---
+
+<Layout
+  title={title}
+  description={`${page.total} ${page.total === 1 ? "article" : "articles"} tagged ${tag} from ${profile.name} - practical infrastructure notes.`}
+  noindex
+>
+  <Header active="home" />
+  <main id="main" class="flex flex-1 flex-col">
+    <BlogPage
+      allPosts={postMetas}
+      posts={page.data}
+      filter={{ type: "tag", value: tag }}
+      pagination={{
+        currentPage: page.currentPage,
+        lastPage: page.lastPage,
+        baseUrl: `/tag/${tagToSlug(tag)}`,
+      }}
+    />
+  </main>
+  <Footer />
+</Layout>

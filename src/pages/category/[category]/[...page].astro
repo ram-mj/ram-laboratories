@@ -1,0 +1,72 @@
+---
+import type { PaginateFunction } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import Header from "../../../components/site/Header.astro";
+import Footer from "../../../components/site/Footer.astro";
+import BlogPage from "../../../components/site/BlogPage.astro";
+import { profile } from "../../../content/profile";
+import { getAllPosts, getCategories } from "../../../lib/posts";
+import { PAGE_SIZE } from "../../../lib/pagination";
+import { categoryToSlug } from "../../../lib/slugs";
+
+export async function getStaticPaths({
+  paginate,
+}: {
+  paginate: PaginateFunction;
+}) {
+  const posts = await getAllPosts();
+  const postMetas = posts.map(({ entry, ...meta }) => meta);
+  const categories = getCategories(postMetas);
+
+  return categories.flatMap((category) =>
+    paginate(
+      postMetas.filter((post) => post.category === category.name),
+      {
+        pageSize: PAGE_SIZE,
+        params: { category: categoryToSlug(category.name) },
+        props: { category: category.name },
+      },
+    ).map((route) => ({
+      ...route,
+      params: {
+        ...route.params,
+        page: route.params.page ? `page/${route.params.page}` : undefined,
+      },
+    })),
+  );
+}
+
+interface Props {
+  category: string;
+}
+
+const { category } = Astro.props;
+const { page } = Astro.props;
+const posts = await getAllPosts();
+const postMetas = posts.map(({ entry, ...meta }) => meta);
+
+const title =
+  page.currentPage > 1
+    ? `${category} - Page ${page.currentPage} - Blog - ${profile.name}`
+    : `${category} - Blog - ${profile.name}`;
+---
+
+<Layout
+  title={title}
+  description={`${page.total} ${page.total === 1 ? "article" : "articles"} on ${category.toLowerCase()} from ${profile.name} - practical notes on infrastructure, systems and operations.`}
+>
+  <Header active="categories" />
+  <main id="main" class="flex flex-1 flex-col">
+    <BlogPage
+      allPosts={postMetas}
+      posts={page.data}
+      filter={{ type: "category", value: category }}
+      pagination={{
+        currentPage: page.currentPage,
+        lastPage: page.lastPage,
+        baseUrl: `/category/${categoryToSlug(category)}`,
+      }}
+    />
+  </main>
+  <Footer />
+</Layout>
